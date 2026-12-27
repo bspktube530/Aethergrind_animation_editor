@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANIMATIONS, baseLayer, toWorld, toLocal, sheetLayout, atlasJson, exportName } from '../www/js/core.js';
+import { ANIMATIONS, baseLayer, toWorld, toLocal, sheetLayout, atlasJson, exportName, layerData } from '../www/js/core.js';
 import { parseRelease, isNewer } from '../www/js/updater.js';
 import { upload } from '../www/js/github.js';
 
@@ -48,4 +48,12 @@ test('gear-only exports keep the hand points, and export names say what is hidde
   const json = atlasJson('t', d.unit, 'idle', [{ key: 'idle_0', ms: 300 }], sheetLayout([gear]), [gear], [f]);
   assert.deepEqual(json.frames.idle_0.hand, f.hand);
   assert.equal(exportName('idle', [5, 1]), 'player_idle_no_head_hands');
+});
+test('layer data keeps each visible piece and saves a shared picture once', () => {
+  const piece = { name: 'Head', src: { data: 'data:image/png;base64,AA==' }, x: 1, y: -90, w: 4, h: 4, scale: 2, rot: 15, flip: false, visible: true, opacity: 1 };
+  const out = layerData([{ key: 'a', frame: 'idle_0' }, { key: 'b', frame: 'idle_1' }], [[piece], [{ ...piece, rot: -5 }, { ...piece, visible: false }]], [1]);
+  assert.equal(out.images.length, 1);
+  assert.equal(out.json.frames.b.layers.length, 1);
+  assert.equal(out.json.frames.b.layers[0].rot, -5);
+  assert.equal(out.json.frames.a.layers[0].file, out.images[0].file);
 });

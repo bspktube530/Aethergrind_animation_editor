@@ -92,4 +92,22 @@ export function atlasJson(name, unit, animId, steps, layout, framesLayers, sourc
   return { image: `${name}.png`, unit, frames, anims: { [animId]: { frames: order, ms, durations: steps.map((s) => s.ms) } } };
 }
 
+// Where every visible piece sat on every frame, so the same placement can be given to other gear.
+// x and y are the piece's centre, in sheet pixels from the feet. Layers are listed back to front.
+export function layerData(steps, framesLayers, hidden) {
+  const frames = {}, images = new Map();
+  [...new Set(steps.map((s) => s.key))].forEach((key, i) => {
+    frames[key] = { source: steps.find((s) => s.key === key).frame, layers: framesLayers[i].filter((l) => l.visible).map((l) => {
+      let art = l.src;
+      if (l.src.data) {   // drawn, cut, erased or imported pixels: saved once as their own picture
+        if (!images.has(l.src.data)) images.set(l.src.data, `layers/${String(images.size).padStart(2, '0')}_${safeName(l.name)}.png`);
+        art = { file: images.get(l.src.data) };
+      }
+      const { name, x, y, w, h, scale, rot, flip, opacity } = l;
+      return { name, player: !!l.base, ...art, x, y, w, h, scale, rot, flip, opacity };
+    }) };
+  });
+  return { json: { hiddenParts: hidden, frames }, images: [...images].map(([data, file]) => ({ file, data })) };
+}
+
 export const safeName = (s) => String(s).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'animation';

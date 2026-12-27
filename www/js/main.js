@@ -1,4 +1,4 @@
-import { ANIMATIONS, uid, baseLayer, toWorld, toLocal, corners, sheetLayout, atlasJson, safeName, PARTS, exportName } from './core.js';
+import { ANIMATIONS, uid, baseLayer, toWorld, toLocal, corners, sheetLayout, atlasJson, safeName, PARTS, exportName, layerData } from './core.js';
 import { upload } from './github.js';
 import * as updater from './updater.js';
 
@@ -392,7 +392,9 @@ function syncAdjust() {
   const l = sel();
   $('#selName').textContent = l ? `Editing: ${l.name}` : 'No layer on this frame. Add a sprite or undo.';
   $$('[data-panel=adjust] input, [data-panel=adjust] button').forEach((i) => { i.disabled = !l; });
+  if (document.activeElement !== $('#layerName')) $('#layerName').value = l?.name ?? '';
   if (!l) return;
+  $('#layerName').disabled = !!l.base;
   const set = (id, v) => { if (document.activeElement !== $(id)) $(id).value = v; };
   set('#scale', l.scale); set('#scaleN', +l.scale.toFixed(2)); set('#rot', l.rot); set('#rotN', l.rot);
   set('#opacity', l.opacity); set('#posX', Math.round(l.x)); set('#posY', Math.round(l.y));
@@ -457,6 +459,14 @@ for (const [id, key, min, max] of [['#scale', 'scale', 0.05, 20], ['#scaleN', 's
   $(id).addEventListener('change', endEdit);
 }
 $$('[data-nudge]').forEach((b) => { b.onclick = () => { const [x, y] = b.dataset.nudge.split(',').map(Number); edit((l) => { l.x += x; l.y += y; }); endEdit(); }; });
+// Renaming also renames the layer of the same name on the other frames, so one piece keeps one name.
+$('#layerName').onchange = (e) => {
+  const l = sel(), name = e.target.value.trim();
+  if (!l || l.base || !name || name === l.name) return;
+  const old = l.name;
+  change(() => { for (const list of Object.values(doc().frames)) for (const x of list) if (!x.base && x.name === old) x.name = name; });
+  toast(`Renamed to ${name} on every frame.`);
+};
 $('#flip').onclick = () => { const l = sel(); if (l) change(() => { l.flip = !l.flip; }); };
 $('#resetLayer').onclick = () => {
   const l = sel(); if (!l) return;
@@ -573,7 +583,7 @@ async function buildSheet() {
   const name = safeName($('#name').value || `player_${animId}`);
   const sources = keys.map((k) => atlases[a.atlas].frames[d.steps.find((s) => s.key === k).frame]);
   const json = atlasJson(name, atlases[a.atlas].unit, a.id, d.steps, layout, lists, sources);
-  return { name, cv, frames, keys, json };
+  return { name, cv, frames, keys, json, pieces: layerData(d.steps, lists, hidden) };
 }
 const b64 = (cv) => cv.toDataURL('image/png').split(',')[1];
 const b64text = (s) => { let out = ''; for (const byte of new TextEncoder().encode(s)) out += String.fromCharCode(byte); return btoa(out); };
@@ -592,6 +602,8 @@ $('#send').onclick = async () => {
     const files = [
       { path: `${dir}/${s.name}.png`, base64: b64(s.cv) },
       { path: `${dir}/${s.name}.json`, base64: b64text(JSON.stringify(s.json, null, 1)) },
+      { path: `${dir}/layers.json`, base64: b64text(JSON.stringify(s.pieces.json, null, 1)) },
+      ...s.pieces.images.map((p) => ({ path: `${dir}/${p.file}`, base64: p.data.split(',')[1] })),
       ...s.frames.map((cell, i) => ({ path: `${dir}/frames/${String(i).padStart(2, '0')}_${s.keys[i]}.png`, base64: b64(cell) })),
     ];
     await upload(token, files, `Export ${s.name} from the animation editor`);
