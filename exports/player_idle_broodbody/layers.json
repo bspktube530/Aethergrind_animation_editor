@@ -1,0 +1,62 @@
+{
+ "hiddenParts": [],
+ "frames": {
+  "idle_0": {
+   "source": "idle_0",
+   "layers": [
+    {
+     "name": "brood_body_worn",
+     "player": false,
+     "atlas": "armor_melee",
+     "frame": "brood_body_worn",
+     "x": -2.344453805933915,
+     "y": -67.3110746503657,
+     "w": 150,
+     "h": 144,
+     "scale": 0.5093224900406595,
+     "rot": 0,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  },
+  "idle_1": {
+   "source": "idle_1",
+   "layers": [
+    {
+     "name": "brood_body_worn",
+     "player": false,
+     "atlas": "armor_melee",
+     "frame": "brood_body_worn",
+     "x": -1.3675817938421986,
+     "y": -66.52958413579891,
+     "w": 150,
+     "h": 144,
+     "scale": 0.5612176299676698,
+     "rot": -1,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  },
+  "idle_2": {
+   "source": "idle_2",
+   "layers": [
+    {
+     "name": "brood_body_worn",
+     "player": false,
+     "atlas": "armor_melee",
+     "frame": "brood_body_worn",
+     "x": -2.344453805933915,
+     "y": -67.3110746503657,
+     "w": 150,
+     "h": 144,
+     "scale": 0.5093224900406595,
+     "rot": 0,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  }
+ }
+}
