@@ -653,12 +653,15 @@ $('#newDrawing').onclick = () => { change(() => { const l = newDrawing([0, -80])
 
 // ---------- typing with the on-screen keyboard ----------
 const TYPED = 'input[type=text], input[type=password], input[type=number]';
-let lifted = null;
-const drop = () => { lifted?.classList.remove('lift'); lifted = null; };
+let lifted = null, gap = null;   // gap holds the box's old place so nothing below it moves
+const drop = () => { lifted?.classList.remove('lift'); gap?.remove(); lifted = gap = null; };
 document.addEventListener('focusin', (e) => {
   if (!e.target.matches?.(TYPED)) return;
   drop();
-  lifted = e.target.closest('label') || e.target; lifted.classList.add('lift');
+  lifted = e.target.closest('label') || e.target;
+  const r = lifted.getBoundingClientRect(), css = getComputedStyle(lifted);
+  gap = el('span'); Object.assign(gap.style, { display: 'block', flex: 'none', width: `${r.width}px`, height: `${r.height}px`, margin: css.margin });
+  lifted.before(gap); lifted.classList.add('lift');
 });
 document.addEventListener('focusout', drop);
 document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.(TYPED)) e.target.blur(); });
