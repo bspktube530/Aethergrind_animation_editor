@@ -1,0 +1,72 @@
+{
+ "hiddenParts": [],
+ "frames": {
+  "idle_0": {
+   "source": "idle_0",
+   "layers": [
+    {
+     "name": "brood_boots_worn",
+     "player": false,
+     "file": "layers/00_brood_boots_worn.png",
+     "x": -0.3907452572833967,
+     "y": -26.09786968340875,
+     "w": 125,
+     "h": 128,
+     "scale": 0.539569226299672,
+     "rot": -1,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  },
+  "idle_1": {
+   "source": "idle_1",
+   "layers": [
+    {
+     "name": "brood_boots_worn",
+     "player": false,
+     "file": "layers/01_brood_boots_worn.png",
+     "x": -1.7763568394002505e-15,
+     "y": -24.53488865427517,
+     "w": 125,
+     "h": 128,
+     "scale": 0.539569226299672,
+     "rot": -1,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  },
+  "idle_2": {
+   "source": "idle_2",
+   "layers": [
+    {
+     "name": "brood_boots_worn",
+     "player": false,
+     "file": "layers/02_brood_boots_worn.png",
+     "x": 3.215208933007851,
+     "y": -27.59645799728495,
+     "w": 125,
+     "h": 128,
+     "scale": 0.539569226299672,
+     "rot": -1,
+     "flip": false,
+     "opacity": 1
+    },
+    {
+     "name": "Cut piece 1",
+     "player": false,
+     "file": "layers/03_cut_piece_1.png",
+     "x": -19.01775946444539,
+     "y": -15.545504701809886,
+     "w": 67,
+     "h": 80,
+     "scale": 0.60364025538097,
+     "rot": -1,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  }
+ }
+}
