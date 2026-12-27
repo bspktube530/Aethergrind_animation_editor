@@ -1,0 +1,7 @@
+{
+  "appId": "com.bspktube.aethergrind.animator",
+  "appName": "AG Animator",
+  "webDir": "www",
+  "backgroundColor": "#1b1228",
+  "android": { "adjustMarginsForEdgeToEdge": "auto" }
+}

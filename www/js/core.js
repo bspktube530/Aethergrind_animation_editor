@@ -1,0 +1,87 @@
+// Pure logic (no DOM): the player's animations, layer maths and sprite sheet layout. Tested by tests/editor.test.js.
+
+// Frame order and timing match aethergrind's render/herosprite.js (pickFrame) and the atlas "anims" tables.
+const A = (id, name, atlas, steps) => ({ id, name, atlas, steps: steps.map(([frame, ms]) => ({ key: frame, frame, ms })) });
+export const ANIMATIONS = [
+  A('idle', 'Idle', 'hero', [['idle_0', 300], ['idle_1', 300], ['idle_2', 300], ['idle_1', 300]]),
+  A('run', 'Run', 'hero_run', [['run_0', 75], ['run_1', 75], ['run_2', 75], ['run_3', 75], ['run_4', 75]]),
+  A('walk', 'Walk', 'hero', [['walk_0', 200], ['walk_1', 200]]),
+  A('melee', 'Melee', 'hero', [['melee_ready', 162], ['melee_slash', 198]]),
+  A('ranged', 'Ranged', 'hero', [['bow_draw', 54], ['bow_aim', 144], ['bow_draw', 162]]),
+  A('staff', 'Staff', 'hero', [['staff_raise', 360]]),
+  A('cast', 'Cast', 'hero', [['cast_palm', 360]]),
+  A('chop', 'Chop', 'hero', [['chop_2', 101], ['chop_0', 259], ['chop_1', 274], ['chop_2', 86]]),
+  A('mine', 'Mine', 'hero', [['mine_1', 126], ['mine_0', 234], ['mine_2', 405], ['mine_0', 90], ['mine_1', 45]]),
+  A('fish', 'Fish', 'hero', [['fish_0', 2132], ['fish_1', 468]]),
+  A('forage', 'Forage', 'hero', [['forage_0', 550], ['forage_1', 550]]),
+  A('cook', 'Cook', 'hero', [['cook_0', 600]]),
+  A('morph', 'Lich morph', 'hero', [['morph_0', 260], ['morph_1', 260]]),
+  A('lich', 'Lich idle', 'hero', [['lich_0', 220], ['lich_1', 220], ['lich_2', 220], ['lich_3', 220]]),
+  A('lichRun', 'Lich run', 'hero', [['lich_0', 120], ['lich_1', 120], ['lich_2', 120], ['lich_3', 120]]),
+  A('runOld', 'Run (old)', 'hero', [['run_0', 75], ['run_1', 75], ['run_2', 75], ['run_3', 75], ['run_4', 75]]),
+];
+
+let n = 0;
+export const uid = () => `l${Date.now().toString(36)}${(n++).toString(36)}`;
+
+// A layer is a bitmap placed by its centre. Coordinates are sheet pixels with (0,0) at the character's feet.
+export function baseLayer(atlasName, frameName, f) {
+  return { id: uid(), name: 'Player', base: true, src: { atlas: atlasName, frame: frameName }, w: f.w, h: f.h,
+           x: f.w / 2 - f.ax, y: f.h / 2 - f.ay, scale: 1, rot: 0, flip: false, visible: true, opacity: 1 };
+}
+
+const rad = (d) => (d * Math.PI) / 180;
+// A point in a layer's own pixels (measured from its centre) -> frame coordinates.
+export function toWorld(l, px, py) {
+  const x = px * l.scale * (l.flip ? -1 : 1), y = py * l.scale, c = Math.cos(rad(l.rot)), s = Math.sin(rad(l.rot));
+  return [l.x + x * c - y * s, l.y + x * s + y * c];
+}
+export function toLocal(l, wx, wy) {
+  const dx = wx - l.x, dy = wy - l.y, c = Math.cos(rad(l.rot)), s = Math.sin(rad(l.rot));
+  return [(dx * c + dy * s) / l.scale * (l.flip ? -1 : 1), (-dx * s + dy * c) / l.scale];
+}
+export const corners = (l) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => toWorld(l, (a * l.w) / 2, (b * l.h) / 2));
+
+export function bounds(layers) {
+  const pts = layers.filter((l) => l.visible).flatMap(corners);
+  if (!pts.length) return null;
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+// One cell size for every frame, so the feet sit at the same spot in each cell.
+export function sheetLayout(framesLayers, pad = 2, maxWidth = 2048) {
+  const all = framesLayers.map(bounds).filter(Boolean);
+  if (!all.length) return null;
+  const x0 = Math.floor(Math.min(...all.map((b) => b.x0))) - pad, y0 = Math.floor(Math.min(...all.map((b) => b.y0))) - pad;
+  const w = Math.ceil(Math.max(...all.map((b) => b.x1))) + pad - x0, h = Math.ceil(Math.max(...all.map((b) => b.y1))) + pad - y0;
+  const cols = Math.max(1, Math.min(framesLayers.length, Math.floor(maxWidth / w)));
+  const rows = Math.ceil(framesLayers.length / cols);
+  return { w, h, ax: -x0, ay: -y0, cols, rows, width: cols * w, height: rows * h,
+           cells: framesLayers.map((_, i) => ({ x: (i % cols) * w, y: Math.floor(i / cols) * h })) };
+}
+
+// Carry a source frame's attach points (hand, head ...) along with however its Player layer was moved.
+export function movePoint(layer, f, point) {
+  return toWorld(layer, point[0] + f.ax - f.w / 2, point[1] + f.ay - f.h / 2).map((v) => Math.round(v * 100) / 100);
+}
+
+// Atlas JSON in the same shape tools/slice_sheet.py writes, so aethergrind's loadAtlas can read it.
+export function atlasJson(name, unit, animId, steps, layout, framesLayers, sources) {
+  const frames = {}, order = [];
+  const keys = [...new Set(steps.map((s) => s.key))];
+  keys.forEach((key, i) => {
+    const f = sources[i], m = { ...layout.cells[i], w: layout.w, h: layout.h, ax: layout.ax, ay: layout.ay };
+    const base = framesLayers[i].find((l) => l.base);
+    if (base && f) {
+      for (const p of ['hand', 'hand2', 'tip']) if (f[p]) m[p] = movePoint(base, f, f[p]);
+      if (f.head) m.head = [...movePoint(base, f, f.head), f.head[2] * base.scale, f.head[3] * base.scale];
+    }
+    frames[key] = m;
+  });
+  for (const s of steps) order.push(s.key);
+  const ms = Math.round(steps.reduce((t, s) => t + s.ms, 0) / steps.length);
+  return { image: `${name}.png`, unit, frames, anims: { [animId]: { frames: order, ms, durations: steps.map((s) => s.ms) } } };
+}
+
+export const safeName = (s) => String(s).trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'animation';

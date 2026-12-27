@@ -1,0 +1,71 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'exports/**']   # sprite exports must not start a build
+
+permissions:
+  contents: write   # needed to publish the APK under Releases
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: if [ -f package-lock.json ]; then npm ci; else npm install; fi
+      - name: Test
+        run: npm test
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Create Android project
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          npx cap add android
+          node scripts/android-prepare.js
+          npx cap sync android
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk aethergrind-animation-editor.apk
+      - name: Check the APK is signed with the project key
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          signer="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          cert() { "$signer" verify --print-certs "$1" | grep -m1 'SHA-256 digest' | awk '{print $NF}'; }
+          want=$(keytool -list -v -keystore android-signing/debug.keystore -storepass android | grep -m1 'SHA256:' | awk '{print $2}' | tr -d ':' | tr 'A-F' 'a-f')
+          got=$(cert aethergrind-animation-editor.apk)
+          echo "project key: $want"
+          echo "this APK:    $got"
+          if gh release download --pattern aethergrind-animation-editor.apk --output previous.apk; then echo "previous:    $(cert previous.apk)"; fi
+          test "$want" = "$got"
+      - name: Publish the APK under Releases
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" aethergrind-animation-editor.apk \
+            --target "$GITHUB_SHA" --latest \
+            --title "Animation Editor build ${{ github.run_number }}" \
+            --notes "Tap aethergrind-animation-editor.apk below to download, then open it to install."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: animation-editor-apk
+          path: aethergrind-animation-editor.apk
+          if-no-files-found: error
+      - name: Keep the resolved dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: package-lock
+          path: package-lock.json

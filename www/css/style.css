@@ -1,0 +1,48 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; }
+body { display: flex; flex-direction: column; background: #1b1228; color: #efe9ff; font: 14px system-ui, sans-serif; user-select: none; }
+button, .button, select, input[type=number], input[type=text], input[type=password] { background: #33254a; color: inherit; border: 1px solid #55407a; border-radius: 8px; padding: 7px 10px; font: inherit; }
+button.on { background: #7c4dd6; border-color: #b794ff; }
+button.primary { background: #2f8f5b; border-color: #5fd394; }
+button:disabled { opacity: .4; }
+input[type=number] { width: 68px; }
+header { display: flex; gap: 8px; align-items: center; padding: 6px 10px; }
+#build { opacity: .6; font-size: 12px; }
+.grow { flex: 1; }
+#update { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #5a3f12; padding: 6px 10px; }
+#anims, #frames, #tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 8px; flex: none; }
+#anims button { white-space: nowrap; }
+main { position: relative; flex: 1; min-height: 180px; }
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; background: #241a35; }
+#tools { position: absolute; left: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; }
+#zoom { position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; }
+#tools button, #zoom button { padding: 6px 8px; font-size: 13px; }
+#brushBox { position: absolute; left: 6px; bottom: 6px; background: #1b1228cc; padding: 4px 8px; border-radius: 8px; }
+#toast { position: absolute; left: 50%; top: 48px; width: max-content; transform: translateX(-50%); pointer-events: none; background: #000c; padding: 6px 12px; border-radius: 8px; max-width: 90%; }
+#transport { display: flex; gap: 6px; align-items: center; padding: 4px 8px; }
+#transport label { flex: 1; display: flex; gap: 6px; align-items: center; min-width: 0; font-size: 12px; }
+#transport input[type=range] { flex: 1; min-width: 40px; }
+#frames button { flex: none; width: 58px; padding: 2px; display: flex; flex-direction: column; align-items: center; font-size: 10px; }
+#frames canvas { width: 52px; height: 52px; }
+#tabs button { flex: 1; white-space: nowrap; padding: 7px 4px; }
+#panel { height: 28vh; min-height: 170px; overflow-y: auto; padding: 6px 10px calc(10px + env(safe-area-inset-bottom)); background: #221833; }
+#panel label { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+#panel label input[type=range] { flex: 1; min-width: 0; }
+#panel .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+.hint { opacity: .7; font-size: 12px; margin-bottom: 6px; }
+#layers { list-style: none; }
+#layers li { display: flex; gap: 4px; margin-bottom: 4px; }
+#layers li .pick { flex: 1; text-align: left; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#sprites { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 4px; }
+#sprites button { display: flex; flex-direction: column; align-items: center; padding: 3px; font-size: 9px; overflow: hidden; }
+#sprites canvas { width: 56px; height: 56px; }
+#sheet canvas { max-width: 100%; background: repeating-conic-gradient(#444 0 25%, #555 0 50%) 0 0 / 16px 16px; margin-bottom: 6px; }
+#token { width: 100%; margin-bottom: 6px; }
+@media (orientation: landscape) and (min-width: 800px) {
+  body { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; }
+  header, #update, #anims { grid-column: 1 / -1; }
+  header { grid-row: 1; } #update { grid-row: 2; } #anims { grid-row: 3; }
+  main { grid-column: 1; grid-row: 4; } #transport { grid-column: 1; grid-row: 5; } #frames { grid-column: 1; grid-row: 6; }
+  #tabs { grid-column: 2; grid-row: 6; align-self: end; } #panel { grid-column: 2; grid-row: 4 / 6; height: auto; }
+}
