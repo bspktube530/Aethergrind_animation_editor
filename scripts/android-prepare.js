@@ -40,5 +40,7 @@ const manifestFile = 'android/app/src/main/AndroidManifest.xml';
 let manifest = readFileSync(manifestFile, 'utf8');
 if (!manifest.includes('REQUEST_INSTALL_PACKAGES')) manifest = manifest.replace('</manifest>', '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>');
 if (!manifest.includes('.fileprovider')) throw new Error('The generated manifest has no FileProvider: the updater cannot hand the APK to Android.');
+// Shrink the page above the keyboard instead of sliding it up, so the box being typed in stays on screen.
+if (!manifest.includes('windowSoftInputMode')) manifest = manifest.replace('<activity', '<activity\n            android:windowSoftInputMode="adjustResize"');
 writeFileSync(manifestFile, manifest);
 console.log('Updater plugin installed');

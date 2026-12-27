@@ -21,6 +21,7 @@
     <button data-tool="pan">Pan</button>
     <button data-tool="cut">Cut out</button>
     <button data-tool="erase">Erase</button>
+    <button data-tool="draw">Draw</button>
   </div>
   <div id="zoom"><button id="zoomOut">−</button><button id="zoomFit">Fit</button><button id="zoomIn">+</button></div>
   <label id="brushBox" hidden>Brush <input id="brush" type="range" min="1" max="30" value="6"></label>
@@ -36,6 +37,8 @@
 <div id="frames"></div>
 <nav id="tabs">
   <button data-tab="layers" class="on">Layers</button>
+  <button data-tab="body">Body</button>
+  <button data-tab="draw">Colour</button>
   <button data-tab="adjust">Adjust</button>
   <button data-tab="add">Add sprite</button>
   <button data-tab="frame">Frame</button>
@@ -44,13 +47,29 @@
 <section id="panel">
   <div data-panel="layers"><ul id="layers"></ul></div>
 
+  <div data-panel="body" hidden>
+    <p class="hint">Tap a part to hide or show it on the player, in every animation.</p>
+    <div class="row" id="parts"></div>
+    <div class="row"><button id="allParts">Show all</button></div>
+    <p class="hint" id="bodyNote"></p>
+  </div>
+
+  <div data-panel="draw" hidden>
+    <div class="row"><span id="colourNow"></span><label class="hex">Colour code <input id="hex" type="text" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
+    <div class="row"><button id="pickColour">Pick from canvas</button><button id="newDrawing">New drawing layer</button></div>
+    <div class="row" id="swatches"></div>
+    <label>Colour <input id="hue" type="range" min="0" max="360"></label>
+    <label>Strength <input id="sat" type="range" min="0" max="100"></label>
+    <label>Light <input id="val" type="range" min="0" max="100"></label>
+  </div>
+
   <div data-panel="adjust" hidden>
     <p id="selName" class="hint"></p>
     <label>Size <input id="scale" type="range" min="0.05" max="4" step="0.01"><input id="scaleN" type="number" step="0.05" min="0.05" max="20"></label>
     <label>Rotate <input id="rot" type="range" min="-180" max="180" step="1"><input id="rotN" type="number" step="1"></label>
     <label>Opacity <input id="opacity" type="range" min="0.1" max="1" step="0.05"></label>
     <div class="row">
-      X <input id="posX" type="number" step="1"> Y <input id="posY" type="number" step="1">
+      <label>X <input id="posX" type="number" step="1"></label><label>Y <input id="posY" type="number" step="1"></label>
       <button data-nudge="-1,0">←</button><button data-nudge="0,-1">↑</button><button data-nudge="0,1">↓</button><button data-nudge="1,0">→</button>
     </div>
     <div class="row"><button id="flip">Flip</button><button id="toAll">Apply to all frames</button><button id="resetLayer">Reset</button></div>
@@ -81,7 +100,7 @@
     <details>
       <summary>GitHub access token</summary>
       <p class="hint">On github.com: Settings → Developer settings → Fine-grained tokens. Choose only Aethergrind_animation_editor, and set Contents to Read and write. It is kept on this device. Never post it in a chat.</p>
-      <input id="token" type="password" placeholder="github_pat_…" autocomplete="off">
+      <label>Token <input id="token" type="password" placeholder="github_pat_…" autocomplete="off"></label>
       <div class="row"><button id="saveToken">Save token</button><button id="forgetToken">Forget token</button></div>
     </details>
     <div class="row"><button id="checkUpdate">Check for app update</button></div>

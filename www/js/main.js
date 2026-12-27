@@ -1,4 +1,4 @@
-import { ANIMATIONS, uid, baseLayer, toWorld, toLocal, corners, sheetLayout, atlasJson, safeName } from './core.js';
+import { ANIMATIONS, uid, baseLayer, toWorld, toLocal, corners, sheetLayout, atlasJson, safeName, PARTS, exportName } from './core.js';
 import { upload } from './github.js';
 import * as updater from './updater.js';
 
@@ -13,7 +13,8 @@ const store = {
 const ATLASES = ['hero', 'hero_run', 'hero_parts', 'armor_melee'];
 const PIX = ['copper_ore', 'fishing_spot', 'pickaxe', 'spider_large', 'spider_small', 'tree'];
 const SCENERY = ['arena', 'brindlewick', 'greyhaven', 'mire', 'nest', 'pit', 'warcamp', 'woods'];
-const atlases = {}, images = new Map();
+const atlases = {}, images = new Map(), strips = new Map(), masks = {};
+let hidden = [];   // body part numbers currently switched off
 
 function loadImage(src) {
   if (images.has(src)) return images.get(src).promise;
@@ -33,12 +34,40 @@ function blit(c, src, x, y, w, h) {
   if (src.atlas) { const f = atlases[src.atlas].frames[src.frame]; c.drawImage(entry.img, f.x, f.y, f.w, f.h, x, y, w, h); }
   else c.drawImage(entry.img, x, y, w, h);
 }
+// A player frame with the hidden body parts cleared out of it.
+function strip(source, l) {
+  const [name, frame] = l.part.split('/'), f = atlases[name].frames[frame];
+  const cv = el('canvas', { width: f.w, height: f.h }), x = cv.getContext('2d', { willReadFrequently: true });
+  x.drawImage(masks[name], f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+  const mask = x.getImageData(0, 0, f.w, f.h).data;
+  x.clearRect(0, 0, f.w, f.h); x.drawImage(source, 0, 0, f.w, f.h);
+  const img = x.getImageData(0, 0, f.w, f.h);
+  for (let i = 0; i < mask.length; i += 4) if (mask[i + 3] > 128 && hidden.includes(Math.round(mask[i] / 40))) img.data[i + 3] = 0;
+  x.putImageData(img, 0, 0);
+  return cv;
+}
+// The layer's picture as shown, or null when it can be drawn straight from its source.
+function variant(l) {
+  if (!l.part || !hidden.length) return null;
+  if (stroke?.layer === l && stroke.canvas) return strip(stroke.canvas, l);
+  const key = `${l.src.data || `${l.src.atlas}/${l.src.frame}`}|${l.part}|${hidden.join('')}`;
+  if (!strips.has(key)) {
+    const entry = images.get(srcUrl(l.src));
+    if (!entry?.img.complete || !entry.img.naturalWidth) return null;
+    const plain = el('canvas', { width: l.w, height: l.h });
+    blit(plain.getContext('2d'), l.src, 0, 0, l.w, l.h);
+    if (strips.size > 400) strips.clear();
+    strips.set(key, strip(plain, l));
+  }
+  return strips.get(key);
+}
 function drawLayer(c, l, alpha = 1) {
   if (!l.visible) return;
   c.save();
   c.globalAlpha = l.opacity * alpha;
   c.translate(l.x, l.y); c.rotate((l.rot * Math.PI) / 180); c.scale(l.scale * (l.flip ? -1 : 1), l.scale);
-  if (stroke?.layer === l && stroke.canvas) c.drawImage(stroke.canvas, -l.w / 2, -l.h / 2, l.w, l.h);   // being erased right now
+  const shown = variant(l) || (stroke?.layer === l ? stroke.canvas : null);   // body parts off, or being painted on
+  if (shown) c.drawImage(shown, -l.w / 2, -l.h / 2, l.w, l.h);
   else blit(c, l.src, -l.w / 2, -l.h / 2, l.w, l.h);
   c.restore();
 }
@@ -71,7 +100,7 @@ function db() {
 let saveTimer = 0;
 async function writeSave() {
   clearTimeout(saveTimer);
-  try { (await db()).transaction('kv', 'readwrite').objectStore('kv').put({ docs, animId }, 'project'); }
+  try { (await db()).transaction('kv', 'readwrite').objectStore('kv').put({ docs, animId, hidden, colour }, 'project'); }
   catch { toast('Could not save on this device.'); }
 }
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(writeSave, 400); };
@@ -114,7 +143,7 @@ function draw() {
   }
   layers().forEach((l) => drawLayer(ctx, l));
   const l = sel();
-  if (l && !playing) {
+  if (l && !playing && !stroke) {
     const pts = corners(l);
     ctx.lineWidth = 1 / view.zoom; ctx.strokeStyle = '#ffd23f';
     ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
@@ -160,33 +189,101 @@ async function cutOut(l, points) {
   q.drawImage(src, 0, 0); q.globalCompositeOperation = 'destination-out'; trace(q, pts); q.closePath(); q.fill();
   const [cx, cy] = toWorld(l, x0 + w / 2 - l.w / 2, y0 + h / 2 - l.h / 2);
   const piece = { ...l, id: uid(), name: `Cut piece ${layers().filter((x) => x.name.startsWith('Cut')).length + 1}`, base: false,
-                  src: { data: part.toDataURL() }, w, h, x: cx, y: cy };
+                  part: undefined, src: { data: part.toDataURL() }, w, h, x: cx, y: cy };
   const data = rest.toDataURL();
   await Promise.all([loadImage(piece.src.data), loadImage(data)]);
   change(() => { l.src = { data }; layers().splice(layers().indexOf(l) + 1, 0, piece); selected = piece.id; });
   setTool('move');
 }
 
+const PAD = 600;   // room to paint beyond a drawing layer's edges; trimmed off again afterwards
 function rub(to) {
-  const { layer, canvas, last } = stroke, c = canvas.getContext('2d');
-  c.globalCompositeOperation = 'destination-out';
+  const { layer, canvas, last, paint } = stroke, c = canvas.getContext('2d');
+  c.globalCompositeOperation = paint ? 'source-over' : 'destination-out';
+  c.strokeStyle = colour;
   c.lineCap = c.lineJoin = 'round'; c.lineWidth = (Number($('#brush').value) * 2) / layer.scale;
-  trace(c, [localPx(layer, last), localPx(layer, to)]); c.stroke();
+  trace(c, [localPx(layer, last), localPx(layer, [to[0] + 0.01, to[1]])]); c.stroke();
+  stroke.moved += Math.hypot(to[0] - last[0], to[1] - last[1]) * view.zoom;
   stroke.last = to;
 }
-async function startErase(l, at) {
+const newDrawing = (at) => {
+  const n = layers().filter((x) => x.paint).length + 1;
+  return { id: uid(), name: `Drawing ${n}`, base: false, paint: true, src: {}, w: 0, h: 0, x: Math.round(at[0]), y: Math.round(at[1]), scale: 1, rot: 0, flip: false, visible: true, opacity: 1 };
+};
+async function startStroke(l, at, paint) {
   const snap = snapshot();
-  const mine = (stroke = { layer: l, last: at, snap, canvas: null, queue: [at], done: false });
-  mine.canvas = await bitmap(l);
+  let added = false;
+  if (paint && !(l?.paint && l.visible)) { l = newDrawing(at); layers().push(l); added = true; }
+  selected = l.id;
+  const mine = (stroke = { layer: l, last: at, snap, canvas: null, queue: [at], done: false, paint, added, moved: 0, was: { ...l } });
+  const old = added ? null : await bitmap(l);
+  if (stroke !== mine) return;
+  if (paint) {
+    l.w += PAD * 2; l.h += PAD * 2;
+    mine.canvas = el('canvas', { width: l.w, height: l.h });
+    if (old) mine.canvas.getContext('2d').drawImage(old, PAD, PAD);
+  } else mine.canvas = old;
   mine.queue.forEach(rub);
-  if (mine.done) finishErase(); else draw();
+  if (mine.done) finishStroke(); else draw();
 }
-async function finishErase() {
-  const { layer, canvas, snap } = stroke, data = canvas.toDataURL();
+function cancelStroke() {
+  const { layer, added, was } = stroke;
   stroke = null;
+  if (added) layers().splice(layers().indexOf(layer), 1);
+  else Object.assign(layer, was);
+}
+// Cut a painted canvas down to what is on it, keeping every pixel where it was on screen.
+function trim(l, canvas) {
+  const { width: W, height: H } = canvas, a = canvas.getContext('2d').getImageData(0, 0, W, H).data;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = y; }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, cv = el('canvas', { width: w, height: h });
+  cv.getContext('2d').drawImage(canvas, -x0, -y0);
+  const [x, y] = toWorld(l, x0 + w / 2 - W / 2, y0 + h / 2 - H / 2);
+  return { cv, x, y, w, h };
+}
+async function finishStroke() {
+  const { layer, canvas, snap, paint } = stroke;
+  const cut = paint ? trim(layer, canvas) : null;
+  if (paint && !cut) { cancelStroke(); return refresh(); }
+  const data = (cut?.cv || canvas).toDataURL();
+  const mine = stroke;
   await loadImage(data);
+  if (stroke !== mine) return;
+  stroke = null;
   layer.src = { data };
+  if (cut) Object.assign(layer, { x: cut.x, y: cut.y, w: cut.w, h: cut.h });
   remember(snap); save(); refresh();
+}
+
+// ---------- colour ----------
+const SWATCHES = ['#000000', '#ffffff', '#3a2a1a', '#8a5a2b', '#f2c199', '#d62f2f', '#f08a24', '#ffd23f', '#3fae49', '#1f8a99', '#3466d6', '#7c4dd6', '#e36bb0', '#6b6b78', '#b8bcc8', '#2b1d45'];
+let colour = '#7c4dd6', hsv = [262, 64, 84];
+const hsvHex = (h, s, v) => {
+  const f = (n) => { const k = (n + h / 60) % 6; return Math.round(255 * (v / 100) * (1 - (s / 100) * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); };
+  return `#${f(5)}${f(3)}${f(1)}`;
+};
+const hexHsv = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), max = Math.max(r, g, b), d = max - Math.min(r, g, b);
+  const h = !d ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [Math.round(h * 60), Math.round(max ? (d / max) * 100 : 0), Math.round(max * 100)];
+};
+function setColour(hex, fromSliders) {
+  colour = hex;
+  if (!fromSliders) hsv = hexHsv(hex);
+  $('#colourNow').style.background = hex;
+  if (document.activeElement !== $('#hex')) $('#hex').value = hex;
+  ['#hue', '#sat', '#val'].forEach((id, i) => { $(id).value = hsv[i]; });
+}
+function pickAt(p) {
+  const cv = el('canvas', { width: 1, height: 1 }), c = cv.getContext('2d', { willReadFrequently: true });
+  c.translate(-p[0], -p[1]);
+  layers().forEach((l) => drawLayer(c, l));
+  const [r, g, b, a] = c.getImageData(0, 0, 1, 1).data;
+  if (a < 40) return toast('Tap on a colour in the picture.');
+  setColour(`#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`);
+  setTool('draw'); save();
 }
 
 // ---------- touch and mouse ----------
@@ -201,6 +298,7 @@ stage.addEventListener('pointerdown', (e) => {
   if (pointers.size === 2) {   // two fingers always zoom and pan the view
     if (drag?.mode === 'layer' && drag.snap) Object.assign(drag.layer, drag.from);
     drag = null; lasso = null;
+    if (stroke && stroke.moved < 12) cancelStroke();   // the first finger of a pinch, not a brush stroke
     const [a, b] = [...pointers.values()];
     pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
     return;
@@ -210,7 +308,9 @@ stage.addEventListener('pointerdown', (e) => {
   let l = sel();
   if (tool === 'pan') drag = { mode: 'pan', at: [e.clientX, e.clientY] };
   else if (tool === 'cut') { if (l) lasso = [p]; }
-  else if (tool === 'erase') { if (l && !stroke && l.visible) startErase(l, p); }
+  else if (tool === 'erase') { if (l && !stroke && l.visible) startStroke(l, p, false); }
+  else if (tool === 'draw') { if (!stroke) startStroke(l, p, true); }
+  else if (tool === 'pick') pickAt(p);
   else {
     const handle = l && corners(l)[2];
     if (handle && Math.hypot(p[0] - handle[0], p[1] - handle[1]) * view.zoom < 22) {
@@ -253,7 +353,7 @@ stage.addEventListener('pointermove', (e) => {
 function release(e) {
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinch = null;
-  if (stroke) { if (stroke.canvas) finishErase(); else stroke.done = true; }
+  if (stroke) { if (stroke.canvas) finishStroke(); else stroke.done = true; }
   if (lasso) { const pts = lasso; lasso = null; const l = sel(); if (l && pts.length > 2) cutOut(l, pts); }
   if (drag?.mode === 'layer' && drag.moved) { remember(drag.snap); save(); refresh(); }
   drag = null;
@@ -320,9 +420,25 @@ function refresh() {
   draw();
 }
 
+// ---------- body parts ----------
+function showParts() {
+  $('#parts').replaceChildren(...Object.entries(PARTS).map(([name, v]) => el('button', {
+    textContent: `${name}: ${hidden.includes(v) ? 'hidden' : 'shown'}`, className: hidden.includes(v) ? '' : 'on',
+    onclick: () => setParts(hidden.includes(v) ? hidden.filter((x) => x !== v) : [...hidden, v].sort()),
+  })));
+  $('#bodyNote').textContent = ['morph', 'lich', 'lichRun', 'runOld'].includes(animId) ? 'The lich and old run frames are not split into parts, so nothing changes here.' : 'Uploads save the player as shown.';
+}
+function setParts(next) {
+  const auto = $('#name').value === exportName(animId, hidden);
+  hidden = next;
+  if (auto) $('#name').value = exportName(animId, hidden);
+  $('#sheet').replaceChildren(); showParts(); save(); refresh();
+}
+$('#allParts').onclick = () => setParts([]);
+
 function selectAnim(id) {
   pause(); animId = id; step = 0; selected = null;
-  $('#name').value = safeName(`player_${id}`); $('#sheet').replaceChildren();
+  $('#name').value = exportName(id, hidden); $('#sheet').replaceChildren(); showParts();
   refresh(); save();
 }
 
@@ -361,7 +477,7 @@ $('#toAll').onclick = () => {
         const mine = at(curStep().key), theirs = at(key);
         if (twin && mine && theirs) Object.assign(twin, { scale: l.scale, rot: l.rot, flip: l.flip, opacity: l.opacity, visible: l.visible,
           x: theirs.w / 2 - theirs.ax + (l.x - (mine.w / 2 - mine.ax)), y: theirs.h / 2 - theirs.ay + (l.y - (mine.h / 2 - mine.ay)) });
-      } else if (twin) Object.assign(twin, { x: l.x, y: l.y, scale: l.scale, rot: l.rot, flip: l.flip, opacity: l.opacity, visible: l.visible });
+      } else if (twin) Object.assign(twin, { ...(l.paint && { src: l.src, w: l.w, h: l.h }), x: l.x, y: l.y, scale: l.scale, rot: l.rot, flip: l.flip, opacity: l.opacity, visible: l.visible });
       else list.push({ ...l, id: uid() });
     }
   });
@@ -371,7 +487,7 @@ $('#toAll').onclick = () => {
 // ---------- add sprites ----------
 const LIBRARY = { hero_parts: 'Player body parts', hero: 'Player frames', hero_run: 'Run frames', armor_melee: 'Armour pieces', pix: 'Props and monsters', scenery: 'Scenery' };
 function addSprite(name, src, w, h, scale) {
-  const make = () => ({ id: uid(), name, base: false, src, w, h, x: 0, y: -h * scale / 2, scale, rot: 0, flip: false, visible: true, opacity: 1 });
+  const make = () => ({ id: uid(), name, base: false, src, ...((src.atlas === 'hero' || src.atlas === 'hero_run') && { part: `${src.atlas}/${src.frame}` }), w, h, x: 0, y: -h * scale / 2, scale, rot: 0, flip: false, visible: true, opacity: 1 });
   change(() => {
     let layer = make();
     const all = $('#allFrames').checked;
@@ -512,19 +628,47 @@ function toast(text) { const t = $('#toast'); t.textContent = text; t.hidden = f
 function setTool(name) {
   tool = name; lasso = null;
   $$('#tools button').forEach((b) => b.classList.toggle('on', b.dataset.tool === name));
-  $('#brushBox').hidden = name !== 'erase';
+  $('#brushBox').hidden = name !== 'erase' && name !== 'draw';
   draw();
 }
 $$('#tools button').forEach((b) => { b.onclick = () => {
   setTool(b.dataset.tool);
   if (tool === 'cut') toast(`Draw around the part of "${sel()?.name ?? 'a layer'}" to split off.`);
+  if (tool === 'draw') { showTab('draw'); toast('Paint on the canvas. Two fingers still zoom.'); }
   if (tool === 'erase') toast(`Rub out parts of "${sel()?.name ?? 'a layer'}".`);
 }; });
-$$('#tabs button').forEach((b) => { b.onclick = () => {
-  $$('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
-  $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== b.dataset.tab; });
-  if (b.dataset.tab === 'add') showLibrary();
-}; });
+function showTab(name) {
+  $$('#tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === name));
+  $$('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== name; });
+  if (name === 'add') showLibrary();
+}
+$$('#tabs button').forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
+
+$('#swatches').replaceChildren(...SWATCHES.map((hex) => { const b = el('button', { title: hex, onclick: () => { setColour(hex); save(); } }); b.style.background = hex; return b; }));
+['#hue', '#sat', '#val'].forEach((id, i) => { $(id).oninput = (e) => { hsv[i] = Number(e.target.value); setColour(hsvHex(...hsv), true); save(); }; });
+$('#hex').oninput = (e) => { const v = e.target.value.trim().replace(/^#?/, '#'); if (/^#[0-9a-f]{6}$/i.test(v)) { setColour(v.toLowerCase()); save(); } };
+$('#hex').onchange = () => { $('#hex').value = colour; };
+$('#pickColour').onclick = () => { setTool('pick'); toast('Tap a colour in the picture.'); };
+$('#newDrawing').onclick = () => { change(() => { const l = newDrawing([0, -80]); layers().push(l); selected = l.id; }); setTool('draw'); toast('New drawing layer ready.'); };
+
+// ---------- typing with the on-screen keyboard ----------
+const TYPED = 'input[type=text], input[type=password], input[type=number]';
+let lifted = null;
+const drop = () => { lifted?.classList.remove('lift'); lifted = null; };
+document.addEventListener('focusin', (e) => {
+  if (!e.target.matches?.(TYPED)) return;
+  drop();
+  lifted = e.target.closest('label') || e.target; lifted.classList.add('lift');
+});
+document.addEventListener('focusout', drop);
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches?.(TYPED)) e.target.blur(); });
+// Closing the keyboard with the back button leaves the box focused, so watch for the screen growing again.
+let lowest = Infinity;
+window.visualViewport?.addEventListener('resize', () => {
+  const h = window.visualViewport.height;
+  if (!lifted) { lowest = Infinity; return; }
+  if (h > lowest + 120) { document.activeElement.blur(); lowest = Infinity; } else lowest = Math.min(lowest, h);
+});
 $('#prev').onclick = () => go(step - 1);
 $('#next').onclick = () => go(step + 1);
 $('#play').onclick = () => (playing ? pause() : play());
@@ -545,9 +689,16 @@ async function start() {
     atlases[name] = d;
     await loadImage(`game/sprites/${d.image}`);
   }
+  for (const name of ['hero', 'hero_run']) masks[name] = await loadImage(`game/sprites/${name}_parts_mask.png`);
   const saved = await readSave();
   ready = true;
   if (saved?.docs) docs = saved.docs;
+  hidden = saved?.hidden || [];
+  setColour(saved?.colour || colour);
+  for (const [id, d] of Object.entries(docs)) {   // saves from before body parts existed
+    const a = ANIMATIONS.find((x) => x.id === id);
+    for (const s of d.steps) for (const l of d.frames[s.key]) if (l.base && !l.part) l.part = `${a.atlas}/${s.frame}`;
+  }
   $('#anims').replaceChildren(...ANIMATIONS.map((a) => { const b = el('button', { textContent: a.name, onclick: () => selectAnim(a.id) }); b.dataset.id = a.id; return b; }));
   $('#library').replaceChildren(...Object.entries(LIBRARY).map(([value, textContent]) => el('option', { value, textContent })));
   $('#library').onchange = showLibrary;

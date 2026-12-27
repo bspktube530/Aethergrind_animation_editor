@@ -24,9 +24,16 @@ export const ANIMATIONS = [
 let n = 0;
 export const uid = () => `l${Date.now().toString(36)}${(n++).toString(36)}`;
 
+// Body parts that can be hidden. The numbers match the parts masks (aethergrind tools/cut_parts.py).
+export const PARTS = { Head: 1, Chest: 2, Legs: 3, Boots: 4, Hands: 5 };
+export const exportName = (animId, hidden) => {
+  const out = Object.entries(PARTS).filter(([, v]) => hidden.includes(v)).map(([n]) => n);
+  return safeName(`player_${animId}${out.length ? `_no_${out.join('_')}` : ''}`);
+};
+
 // A layer is a bitmap placed by its centre. Coordinates are sheet pixels with (0,0) at the character's feet.
 export function baseLayer(atlasName, frameName, f) {
-  return { id: uid(), name: 'Player', base: true, src: { atlas: atlasName, frame: frameName }, w: f.w, h: f.h,
+  return { id: uid(), name: 'Player', base: true, src: { atlas: atlasName, frame: frameName }, part: `${atlasName}/${frameName}`, w: f.w, h: f.h,
            x: f.w / 2 - f.ax, y: f.h / 2 - f.ay, scale: 1, rot: 0, flip: false, visible: true, opacity: 1 };
 }
 
@@ -72,8 +79,9 @@ export function atlasJson(name, unit, animId, steps, layout, framesLayers, sourc
   const keys = [...new Set(steps.map((s) => s.key))];
   keys.forEach((key, i) => {
     const f = sources[i], m = { ...layout.cells[i], w: layout.w, h: layout.h, ax: layout.ax, ay: layout.ay };
-    const base = framesLayers[i].find((l) => l.base);
-    if (base && f) {
+    // Without a Player layer (a gear-only export) the attach points stay where the game has them.
+    const base = framesLayers[i].find((l) => l.base) || (f && { x: f.w / 2 - f.ax, y: f.h / 2 - f.ay, scale: 1, rot: 0, flip: false });
+    if (f) {
       for (const p of ['hand', 'hand2', 'tip']) if (f[p]) m[p] = movePoint(base, f, f[p]);
       if (f.head) m.head = [...movePoint(base, f, f.head), f.head[2] * base.scale, f.head[3] * base.scale];
     }

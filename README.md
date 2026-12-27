@@ -11,6 +11,8 @@ The first update asks you to allow this app to install apps.
 - **Top row:** pick an animation. **Transport:** previous, play/pause, next, speed, loop.
 - **Canvas:** *Move* drags a layer (the yellow dot resizes and rotates). Two fingers zoom and pan.
 - **Cut out:** draw around part of the selected layer to make it its own layer. **Erase:** rub pixels out.
+- **Draw:** paint with any colour (Colour tab: swatches, sliders, colour code, or pick one from the canvas). Strokes go on a drawing layer.
+- **Body:** hide the head, chest, legs, boots or hands on every animation at once (32 combinations). Hidden parts are left out of exports.
 - **Layers:** show, hide, reorder, duplicate, delete. **Adjust:** exact size, angle, position. **Frame:** timing and order.
 - **Add sprite:** art from the game, or an image from your phone.
 - **Export:** builds `exports/<name>/` (sheet PNG, atlas JSON, one PNG per frame) and commits it here.

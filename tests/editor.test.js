@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANIMATIONS, baseLayer, toWorld, toLocal, sheetLayout, atlasJson } from '../www/js/core.js';
+import { ANIMATIONS, baseLayer, toWorld, toLocal, sheetLayout, atlasJson, exportName } from '../www/js/core.js';
 import { parseRelease, isNewer } from '../www/js/updater.js';
 import { upload } from '../www/js/github.js';
 
@@ -42,4 +42,10 @@ test('upload makes one commit and retries if main moved', async () => {
   await upload('tok', [{ path: 'exports/a/a.png', base64: 'AA==' }], 'm', fake);
   assert.equal(patches, 2);
   assert.equal(calls.filter((c) => c === 'POST git/blobs').length, 1);
+});
+test('gear-only exports keep the hand points, and export names say what is hidden', () => {
+  const d = atlas('hero'), f = d.frames.idle_0, gear = [{ ...baseLayer('hero', 'idle_0', f), base: false }];
+  const json = atlasJson('t', d.unit, 'idle', [{ key: 'idle_0', ms: 300 }], sheetLayout([gear]), [gear], [f]);
+  assert.deepEqual(json.frames.idle_0.hand, f.hand);
+  assert.equal(exportName('idle', [5, 1]), 'player_idle_no_head_hands');
 });
