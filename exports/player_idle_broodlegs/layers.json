@@ -1,0 +1,59 @@
+{
+ "hiddenParts": [],
+ "frames": {
+  "idle_0": {
+   "source": "idle_0",
+   "layers": [
+    {
+     "name": "brood_legs_worn",
+     "player": false,
+     "file": "layers/00_brood_legs_worn.png",
+     "x": -5.336610629235965,
+     "y": -25.213606619792618,
+     "w": 123,
+     "h": 140,
+     "scale": 0.5053462226993961,
+     "rot": 1,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  },
+  "idle_1": {
+   "source": "idle_1",
+   "layers": [
+    {
+     "name": "brood_legs_worn",
+     "player": false,
+     "file": "layers/01_brood_legs_worn.png",
+     "x": -2.5712436098087403,
+     "y": -27.460465851982928,
+     "w": 123,
+     "h": 140,
+     "scale": 0.5053462226993961,
+     "rot": 1,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  },
+  "idle_2": {
+   "source": "idle_2",
+   "layers": [
+    {
+     "name": "brood_legs_worn",
+     "player": false,
+     "file": "layers/02_brood_legs_worn.png",
+     "x": -5.4230246708572745,
+     "y": -26.337036235887773,
+     "w": 123,
+     "h": 140,
+     "scale": 0.5053462226993961,
+     "rot": 1,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  }
+ }
+}
