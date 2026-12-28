@@ -10,7 +10,7 @@ const store = {
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* storage blocked */ } },
 };
 
-const ATLASES = ['hero', 'hero_run', 'hero_parts', 'armor_melee'];
+const ATLASES = ['hero', 'hero_run', 'hero_parts', 'armor_melee', 'gloves'];
 const PIX = ['copper_ore', 'fishing_spot', 'pickaxe', 'spider_large', 'spider_small', 'tree'];
 const SCENERY = ['arena', 'brindlewick', 'greyhaven', 'mire', 'nest', 'pit', 'warcamp', 'woods'];
 const atlases = {}, images = new Map(), strips = new Map(), masks = {};
@@ -495,7 +495,7 @@ $('#toAll').onclick = () => {
 };
 
 // ---------- add sprites ----------
-const LIBRARY = { hero_parts: 'Player body parts', hero: 'Player frames', hero_run: 'Run frames', armor_melee: 'Armour pieces', pix: 'Props and monsters', scenery: 'Scenery' };
+const LIBRARY = { hero_parts: 'Player body parts', hero: 'Player frames', hero_run: 'Run frames', armor_melee: 'Armour pieces', gloves: 'Gloves', pix: 'Props and monsters', scenery: 'Scenery' };
 function addSprite(name, src, w, h, scale) {
   const make = () => ({ id: uid(), name, base: false, src, ...((src.atlas === 'hero' || src.atlas === 'hero_run') && { part: `${src.atlas}/${src.frame}` }), w, h, x: 0, y: -h * scale / 2, scale, rot: 0, flip: false, visible: true, opacity: 1 });
   change(() => {
