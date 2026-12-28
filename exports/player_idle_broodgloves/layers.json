@@ -1,0 +1,146 @@
+{
+ "hiddenParts": [],
+ "frames": {
+  "idle_0": {
+   "source": "idle_0",
+   "layers": [
+    {
+     "name": "idle_0",
+     "player": false,
+     "atlas": "hero",
+     "frame": "idle_0",
+     "x": -0.19144618398570667,
+     "y": -85.19142880506561,
+     "w": 88,
+     "h": 170,
+     "scale": 1,
+     "rot": 0,
+     "flip": false,
+     "opacity": 1
+    },
+    {
+     "name": "brood_glove_08",
+     "player": false,
+     "atlas": "gloves",
+     "frame": "brood_glove_08",
+     "x": -25.16785962836167,
+     "y": -52.89742458647511,
+     "w": 101,
+     "h": 128,
+     "scale": 0.3137074569017451,
+     "rot": -20,
+     "flip": true,
+     "opacity": 1
+    },
+    {
+     "name": "brood_glove_15",
+     "player": false,
+     "atlas": "gloves",
+     "frame": "brood_glove_15",
+     "x": 21.393209712992004,
+     "y": -54.82367944348592,
+     "w": 71,
+     "h": 113,
+     "scale": 0.36000985530618645,
+     "rot": 0,
+     "flip": false,
+     "opacity": 1
+    }
+   ]
+  },
+  "idle_1": {
+   "source": "idle_1",
+   "layers": [
+    {
+     "name": "idle_1",
+     "player": false,
+     "atlas": "hero",
+     "frame": "idle_1",
+     "x": 0,
+     "y": -85,
+     "w": 87,
+     "h": 170,
+     "scale": 1,
+     "rot": 0,
+     "flip": false,
+     "opacity": 1
+    },
+    {
+     "name": "brood_glove_15",
+     "player": false,
+     "atlas": "gloves",
+     "frame": "brood_glove_15",
+     "x": 20.318673558787506,
+     "y": -56.87508760978213,
+     "w": 71,
+     "h": 113,
+     "scale": 0.36000985530618645,
+     "rot": 0,
+     "flip": false,
+     "opacity": 1
+    },
+    {
+     "name": "brood_glove_08",
+     "player": false,
+     "atlas": "gloves",
+     "frame": "brood_glove_08",
+     "x": -25.253515302582983,
+     "y": -49.61118407050163,
+     "w": 101,
+     "h": 128,
+     "scale": 0.37398759570427753,
+     "rot": -31,
+     "flip": true,
+     "opacity": 1
+    }
+   ]
+  },
+  "idle_2": {
+   "source": "idle_2",
+   "layers": [
+    {
+     "name": "idle_2",
+     "player": false,
+     "atlas": "hero",
+     "frame": "idle_2",
+     "x": 0,
+     "y": -84.5,
+     "w": 88,
+     "h": 169,
+     "scale": 1,
+     "rot": 0,
+     "flip": false,
+     "opacity": 1
+    },
+    {
+     "name": "brood_glove_15",
+     "player": false,
+     "atlas": "gloves",
+     "frame": "brood_glove_15",
+     "x": 17.628111584859482,
+     "y": -56.91975130572109,
+     "w": 71,
+     "h": 113,
+     "scale": 0.36000985530618645,
+     "rot": 0,
+     "flip": false,
+     "opacity": 1
+    },
+    {
+     "name": "brood_glove_08",
+     "player": false,
+     "atlas": "gloves",
+     "frame": "brood_glove_08",
+     "x": -24.515535529135462,
+     "y": -51.564910356918595,
+     "w": 101,
+     "h": 128,
+     "scale": 0.38381132719757466,
+     "rot": -16,
+     "flip": true,
+     "opacity": 1
+    }
+   ]
+  }
+ }
+}
