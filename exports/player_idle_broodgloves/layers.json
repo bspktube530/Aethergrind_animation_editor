@@ -5,20 +5,6 @@
    "source": "idle_0",
    "layers": [
     {
-     "name": "idle_0",
-     "player": false,
-     "atlas": "hero",
-     "frame": "idle_0",
-     "x": -0.19144618398570667,
-     "y": -85.19142880506561,
-     "w": 88,
-     "h": 170,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
-    {
      "name": "brood_glove_08",
      "player": false,
      "atlas": "gloves",
@@ -52,20 +38,6 @@
    "source": "idle_1",
    "layers": [
     {
-     "name": "idle_1",
-     "player": false,
-     "atlas": "hero",
-     "frame": "idle_1",
-     "x": 0,
-     "y": -85,
-     "w": 87,
-     "h": 170,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
-    {
      "name": "brood_glove_15",
      "player": false,
      "atlas": "gloves",
@@ -98,20 +70,6 @@
   "idle_2": {
    "source": "idle_2",
    "layers": [
-    {
-     "name": "idle_2",
-     "player": false,
-     "atlas": "hero",
-     "frame": "idle_2",
-     "x": 0,
-     "y": -84.5,
-     "w": 88,
-     "h": 169,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
     {
      "name": "brood_glove_15",
      "player": false,
