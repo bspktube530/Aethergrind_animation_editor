@@ -467,7 +467,7 @@ $('#layerName').onchange = (e) => {
   change(() => { for (const list of Object.values(doc().frames)) for (const x of list) if (!x.base && x.name === old) x.name = name; });
   toast(`Renamed to ${name} on every frame.`);
 };
-$('#flip').onclick = () => { const l = sel(); if (l) change(() => { l.flip = !l.flip; }); };
+$('#flip').onclick = () => { const l = sel(); if (l) change(() => { l.flip = !l.flip; l.rot = -l.rot || 0; }); };   // the tilt mirrors too
 $('#resetLayer').onclick = () => {
   const l = sel(); if (!l) return;
   change(() => {
