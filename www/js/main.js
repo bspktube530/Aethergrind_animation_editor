@@ -709,6 +709,7 @@ async function start() {
   ready = true;
   if (saved?.docs) docs = saved.docs;
   hidden = saved?.hidden || [];
+  if (docs.run?.steps.some((s) => s.frame.startsWith('run_'))) delete docs.run;   // saved work on the old 5-frame run
   setColour(saved?.colour || colour);
   for (const [id, d] of Object.entries(docs)) {   // saves from before body parts existed
     const a = ANIMATIONS.find((x) => x.id === id);

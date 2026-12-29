@@ -4,7 +4,7 @@
 const A = (id, name, atlas, steps) => ({ id, name, atlas, steps: steps.map(([frame, ms]) => ({ key: frame, frame, ms })) });
 export const ANIMATIONS = [
   A('idle', 'Idle', 'hero', [['idle_0', 300], ['idle_1', 300], ['idle_2', 300], ['idle_1', 300]]),
-  A('run', 'Run', 'hero_run', [['run_0', 75], ['run_1', 75], ['run_2', 75], ['run_3', 75], ['run_4', 75]]),
+  A('run', 'Run', 'hero_run', Array.from({ length: 10 }, (_, i) => [`sprint_${i}`, 55])),
   A('walk', 'Walk', 'hero', [['walk_0', 200], ['walk_1', 200]]),
   A('melee', 'Melee', 'hero', [['melee_ready', 162], ['melee_slash', 198]]),
   A('ranged', 'Ranged', 'hero', [['bow_draw', 54], ['bow_aim', 144], ['bow_draw', 162]]),
