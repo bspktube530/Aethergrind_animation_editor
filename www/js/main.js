@@ -162,8 +162,9 @@ function draw() {
 const origin = (r) => [r.width / 2 + view.x, r.height * 0.82 + view.y];
 function fit() {
   const r = stage.getBoundingClientRect(), b = ready && bounds(layers());
-  const tall = Math.max(180, b ? -b.y0 * 1.1 : 0), wide = Math.max(140, b ? 2 * Math.max(-b.x0, b.x1) : 0);
-  view.zoom = Math.max(0.5, Math.min(r.height * 0.7 / tall, r.width * 0.8 / wide)); view.x = view.y = 0; draw();
+  const below = b ? Math.max(0, b.y1) : 0;   // capes hang down from their anchor
+  const tall = Math.max(180, b ? (below - b.y0) * 1.1 : 0), wide = Math.max(140, b ? 2 * Math.max(-b.x0, b.x1) : 0);
+  view.zoom = Math.max(0.5, Math.min(r.height * 0.7 / tall, r.width * 0.8 / wide)); view.x = 0; view.y = -Math.max(0, below * view.zoom - r.height * 0.14); draw();
 }
 function zoomAt(k, cx, cy) {
   const r = stage.getBoundingClientRect(), [ox, oy] = origin(r), z = Math.max(0.25, Math.min(24, view.zoom * k)), f = z / view.zoom;
@@ -409,9 +410,9 @@ function refresh() {
   step = Math.min(step, d.steps.length - 1);
   $$('#anims button').forEach((b) => b.classList.toggle('on', b.dataset.id === animId));
   const all = bounds(Object.values(d.frames).flat());
-  const small = Math.min(0.55, all ? 96 / -Math.min(all.y0, -1) : 0.55, all ? 50 / Math.max(-all.x0, all.x1, 1) : 0.55);
+  const small = Math.min(0.55, all ? 96 / Math.max(1, Math.max(0, all.y1) - all.y0) : 0.55, all ? 50 / Math.max(-all.x0, all.x1, 1) : 0.55);
   $('#frames').replaceChildren(...d.steps.map((s, i) => el('button', { onclick: () => go(i) },
-    thumb(104, (c) => { c.translate(52, 100); c.scale(small, small); d.frames[s.key].forEach((l) => drawLayer(c, l)); }), `${i + 1} · ${s.ms}ms`)));
+    thumb(104, (c) => { c.translate(52, 100 - (all ? Math.max(0, all.y1) * small : 0)); c.scale(small, small); d.frames[s.key].forEach((l) => drawLayer(c, l)); }), `${i + 1} · ${s.ms}ms`)));
   markFrame();
   const l = sel();
   const move = (x, by) => change(() => { const a = layers(), i = a.indexOf(x), j = i + by; if (j >= 0 && j < a.length) [a[i], a[j]] = [a[j], a[i]]; });

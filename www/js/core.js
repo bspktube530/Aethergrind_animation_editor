@@ -22,7 +22,7 @@ export const ANIMATIONS = [
 ];
 
 // Monsters, townsfolk and summons: four drawings each (aethergrind render/painted.js).
-const four = (prefix, ms) => [0, 1, 2, 3].map((i) => [`${prefix}_${i}`, ms]);
+const four = (prefix, ms, n = 4) => Array.from({ length: n }, (_, i) => [`${prefix}_${i}`, ms]);
 export const GROUPS = { player: 'Player' };
 const creature = (group, label, moves) => { GROUPS[group] = label; for (const [id, name, atlas, prefix, ms] of moves) ANIMATIONS.push(A(id, name, atlas, four(prefix, ms), group)); };
 const MOVES = [['idle', 'Idle', 260], ['walk', 'Walk', 140], ['attack', 'Attack', 105], ['death', 'Death', 170]];
@@ -32,6 +32,10 @@ for (const [id, label, sp1, sp2] of [
   ['goblin_king', 'Goblin king', 'Shield bash', 'Slam'], ['arena_warchief', 'Warchief', 'Shield bash', 'Slam']]) {
   const moves = sp1 ? [...MOVES, ['sp1', sp1, 140], ['sp2', sp2, 140]] : MOVES;
   creature(id, label, moves.map(([m, name, ms]) => [`${id}_${m}`, name, `mon_${id}`, m, ms]));
+}
+GROUPS.capes = 'Capes';
+for (const [id, name] of [['brood_cape', 'Brood'], ['goblin_king_cape', 'King']]) {
+  ANIMATIONS.push(A(`${id}_idle`, `${name} idle`, 'capes', four(`${id}_idle`, 450, 2), 'capes'), A(`${id}_run`, `${name} run`, 'capes', four(id, 90), 'capes'));
 }
 creature('townsfolk', 'Townsfolk', [['guide', 'Maren'], ['merchant', 'Tobbin'], ['crafter', 'Brannoc'], ['guide2', 'Veyra'], ['merchant2', 'Odo'], ['crafter2', 'Hildra']]
   .map(([id, name]) => [`npc_${id}`, name, 'npcs', id, 320]));
