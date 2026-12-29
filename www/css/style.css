@@ -13,6 +13,9 @@ header { display: flex; gap: 8px; align-items: center; padding: 6px 10px; }
 #update { display: flex; gap: 8px; align-items: center; justify-content: space-between; background: #5a3f12; padding: 6px 10px; }
 #anims, #frames, #tabs { display: flex; gap: 6px; overflow-x: auto; padding: 4px 8px; flex: none; }
 #anims button { white-space: nowrap; }
+#picker { display: flex; align-items: center; flex: none; min-width: 0; }
+#picker select { margin-left: 8px; padding: 6px; max-width: 42vw; }
+#picker nav { flex: 1; min-width: 0; }
 main { position: relative; flex: 1; min-height: 180px; }
 #stage { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; background: #241a35; }
 #tools { position: absolute; left: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; }
@@ -49,8 +52,8 @@ main { position: relative; flex: 1; min-height: 180px; }
 .lift input, #panel .lift input { flex: 1; min-width: 0; width: auto; font-size: 18px; }
 @media (orientation: landscape) and (min-width: 800px) {
   body { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto auto minmax(0, 1fr) auto auto; }
-  header, #update, #anims { grid-column: 1 / -1; }
-  header { grid-row: 1; } #update { grid-row: 2; } #anims { grid-row: 3; }
+  header, #update, #picker { grid-column: 1 / -1; }
+  header { grid-row: 1; } #update { grid-row: 2; } #picker { grid-row: 3; }
   main { grid-column: 1; grid-row: 4; } #transport { grid-column: 1; grid-row: 5; } #frames { grid-column: 1; grid-row: 6; }
   #tabs { grid-column: 2; grid-row: 6; align-self: end; } #panel { grid-column: 2; grid-row: 4 / 6; height: auto; }
 }

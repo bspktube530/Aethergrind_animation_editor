@@ -1,10 +1,10 @@
 // Pure logic (no DOM): the player's animations, layer maths and sprite sheet layout. Tested by tests/editor.test.js.
 
 // Frame order and timing match aethergrind's render/herosprite.js (pickFrame) and the atlas "anims" tables.
-const A = (id, name, atlas, steps) => ({ id, name, atlas, steps: steps.map(([frame, ms]) => ({ key: frame, frame, ms })) });
+const A = (id, name, atlas, steps, group = 'player') => ({ id, name, atlas, group, steps: steps.map(([frame, ms]) => ({ key: frame, frame, ms })) });
 export const ANIMATIONS = [
   A('idle', 'Idle', 'hero', [['idle_0', 300], ['idle_1', 300], ['idle_2', 300], ['idle_1', 300]]),
-  A('run', 'Run', 'hero_run', Array.from({ length: 10 }, (_, i) => [`sprint_${i}`, 55])),
+  A('run', 'Run', 'hero_run', Array.from({ length: 8 }, (_, i) => [`sprint_${i}`, 70])),
   A('walk', 'Walk', 'hero', [['walk_0', 200], ['walk_1', 200]]),
   A('melee', 'Melee', 'hero', [['melee_ready', 162], ['melee_slash', 198]]),
   A('ranged', 'Ranged', 'hero', [['bow_draw', 54], ['bow_aim', 144], ['bow_draw', 162]]),
@@ -21,12 +21,31 @@ export const ANIMATIONS = [
   A('runOld', 'Run (old)', 'hero', [['run_0', 75], ['run_1', 75], ['run_2', 75], ['run_3', 75], ['run_4', 75]]),
 ];
 
+// Monsters, townsfolk and summons: four drawings each (aethergrind render/painted.js).
+const four = (prefix, ms) => [0, 1, 2, 3].map((i) => [`${prefix}_${i}`, ms]);
+export const GROUPS = { player: 'Player' };
+const creature = (group, label, moves) => { GROUPS[group] = label; for (const [id, name, atlas, prefix, ms] of moves) ANIMATIONS.push(A(id, name, atlas, four(prefix, ms), group)); };
+const MOVES = [['idle', 'Idle', 260], ['walk', 'Walk', 140], ['attack', 'Attack', 105], ['death', 'Death', 170]];
+for (const [id, label, sp1, sp2] of [
+  ['forest_spider', 'Forest spider'], ['webland_spider', 'Webland spider'], ['broodkeeper', 'Broodkeeper'], ['broodmother', 'Broodmother', 'Web spit', 'Slam'],
+  ['arena_champion', 'Arena champion', 'Web spit', 'Slam'], ['goblin', 'Goblin'], ['goblin_elite', 'Elite goblin'], ['hobgoblin', 'Hobgoblin'],
+  ['goblin_king', 'Goblin king', 'Shield bash', 'Slam'], ['arena_warchief', 'Warchief', 'Shield bash', 'Slam']]) {
+  const moves = sp1 ? [...MOVES, ['sp1', sp1, 140], ['sp2', sp2, 140]] : MOVES;
+  creature(id, label, moves.map(([m, name, ms]) => [`${id}_${m}`, name, `mon_${id}`, m, ms]));
+}
+creature('townsfolk', 'Townsfolk', [['guide', 'Maren'], ['merchant', 'Tobbin'], ['crafter', 'Brannoc'], ['guide2', 'Veyra'], ['merchant2', 'Odo'], ['crafter2', 'Hildra']]
+  .map(([id, name]) => [`npc_${id}`, name, 'npcs', id, 320]));
+creature('summons', 'Summons', [['wolf', 'Wolf'], ['skeleton', 'Skeleton']].flatMap(([id, name]) => [['walk', 'walk', 120], ['attack', 'attack', 75]]
+  .map(([m, label, ms]) => [`summon_${id}_${m}`, `${name} ${label}`, 'summons', `${id}_${m}`, ms])));
+
 let n = 0;
 export const uid = () => `l${Date.now().toString(36)}${(n++).toString(36)}`;
 
 // Body parts that can be hidden. The numbers match the parts masks (aethergrind tools/cut_parts.py).
 export const PARTS = { Head: 1, Chest: 2, Legs: 3, Boots: 4, Hands: 5 };
 export const exportName = (animId, hidden) => {
+  const a = ANIMATIONS.find((x) => x.id === animId);
+  if (a && a.group !== 'player') return safeName(animId);
   const out = Object.entries(PARTS).filter(([, v]) => hidden.includes(v)).map(([n]) => n);
   return safeName(`player_${animId}${out.length ? `_no_${out.join('_')}` : ''}`);
 };

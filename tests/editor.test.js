@@ -48,6 +48,7 @@ test('gear-only exports keep the hand points, and export names say what is hidde
   const json = atlasJson('t', d.unit, 'idle', [{ key: 'idle_0', ms: 300 }], sheetLayout([gear]), [gear], [f]);
   assert.deepEqual(json.frames.idle_0.hand, f.hand);
   assert.equal(exportName('idle', [5, 1]), 'player_idle_no_head_hands');
+  assert.equal(exportName('broodmother_walk', [1]), 'broodmother_walk');
 });
 test('layer data keeps each visible piece and saves a shared picture once', () => {
   const piece = { name: 'Head', src: { data: 'data:image/png;base64,AA==' }, x: 1, y: -90, w: 4, h: 4, scale: 2, rot: 15, flip: false, visible: true, opacity: 1 };

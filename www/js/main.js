@@ -1,4 +1,4 @@
-import { ANIMATIONS, uid, baseLayer, toWorld, toLocal, corners, sheetLayout, atlasJson, safeName, PARTS, exportName, layerData } from './core.js';
+import { ANIMATIONS, GROUPS, bounds, uid, baseLayer, toWorld, toLocal, corners, sheetLayout, atlasJson, safeName, PARTS, exportName, layerData } from './core.js';
 import { upload } from './github.js';
 import * as updater from './updater.js';
 
@@ -10,7 +10,9 @@ const store = {
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* storage blocked */ } },
 };
 
-const ATLASES = ['hero', 'hero_run', 'hero_parts', 'armor_melee', 'gloves'];
+const ATLASES = ['hero', 'hero_run', 'hero_parts', 'armor_melee', 'gloves', 'armor_styles', 'weapons', 'capes',
+  ...new Set(ANIMATIONS.filter((a) => a.group !== 'player').map((a) => a.atlas))];
+const RUN_ART = 2;   // bump when the run cycle is redrawn: saved edits of the old drawings no longer fit
 const PIX = ['copper_ore', 'fishing_spot', 'pickaxe', 'spider_large', 'spider_small', 'tree'];
 const SCENERY = ['arena', 'brindlewick', 'greyhaven', 'mire', 'nest', 'pit', 'warcamp', 'woods'];
 const atlases = {}, images = new Map(), strips = new Map(), masks = {};
@@ -48,7 +50,7 @@ function strip(source, l) {
 }
 // The layer's picture as shown, or null when it can be drawn straight from its source.
 function variant(l) {
-  if (!l.part || !hidden.length) return null;
+  if (!l.part || !hidden.length || !masks[l.part.split('/')[0]]) return null;
   if (stroke?.layer === l && stroke.canvas) return strip(stroke.canvas, l);
   const key = `${l.src.data || `${l.src.atlas}/${l.src.frame}`}|${l.part}|${hidden.join('')}`;
   if (!strips.has(key)) {
@@ -82,9 +84,11 @@ const anim = () => ANIMATIONS.find((a) => a.id === animId);
 function doc(id = animId) {
   if (docs[id]) return docs[id];
   const a = ANIMATIONS.find((x) => x.id === id), atlas = atlases[a.atlas], frames = {};
-  for (const s of a.steps) frames[s.key] ||= [baseLayer(a.atlas, s.frame, atlas.frames[s.frame])];
+  for (const s of a.steps) frames[s.key] ||= [player(a, s.frame, atlas)];
   return (docs[id] = { steps: structuredClone(a.steps), frames });
 }
+// The game's own drawing on a frame, the layer everything else is placed against.
+const player = (a, frame, atlas = atlases[a.atlas]) => ({ ...baseLayer(a.atlas, frame, atlas.frames[frame]), ...(a.group !== 'player' && { name: GROUPS[a.group] }) });
 const curStep = () => doc().steps[Math.min(step, doc().steps.length - 1)];
 const layers = () => doc().frames[curStep().key];
 const sel = () => layers().find((l) => l.id === selected) || layers().at(-1) || null;
@@ -100,7 +104,7 @@ function db() {
 let saveTimer = 0;
 async function writeSave() {
   clearTimeout(saveTimer);
-  try { (await db()).transaction('kv', 'readwrite').objectStore('kv').put({ docs, animId, hidden, colour }, 'project'); }
+  try { (await db()).transaction('kv', 'readwrite').objectStore('kv').put({ docs, animId, hidden, colour, runArt: RUN_ART }, 'project'); }
   catch { toast('Could not save on this device.'); }
 }
 const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(writeSave, 400); };
@@ -157,8 +161,9 @@ function draw() {
 }
 const origin = (r) => [r.width / 2 + view.x, r.height * 0.82 + view.y];
 function fit() {
-  const r = stage.getBoundingClientRect();
-  view.zoom = Math.max(0.5, Math.min(r.height * 0.7 / 180, r.width * 0.7 / 140)); view.x = view.y = 0; draw();
+  const r = stage.getBoundingClientRect(), b = ready && bounds(layers());
+  const tall = Math.max(180, b ? -b.y0 * 1.1 : 0), wide = Math.max(140, b ? 2 * Math.max(-b.x0, b.x1) : 0);
+  view.zoom = Math.max(0.5, Math.min(r.height * 0.7 / tall, r.width * 0.8 / wide)); view.x = view.y = 0; draw();
 }
 function zoomAt(k, cx, cy) {
   const r = stage.getBoundingClientRect(), [ox, oy] = origin(r), z = Math.max(0.25, Math.min(24, view.zoom * k)), f = z / view.zoom;
@@ -403,8 +408,10 @@ function refresh() {
   const d = doc();
   step = Math.min(step, d.steps.length - 1);
   $$('#anims button').forEach((b) => b.classList.toggle('on', b.dataset.id === animId));
+  const all = bounds(Object.values(d.frames).flat());
+  const small = Math.min(0.55, all ? 96 / -Math.min(all.y0, -1) : 0.55, all ? 50 / Math.max(-all.x0, all.x1, 1) : 0.55);
   $('#frames').replaceChildren(...d.steps.map((s, i) => el('button', { onclick: () => go(i) },
-    thumb(104, (c) => { c.translate(52, 100); c.scale(0.55, 0.55); d.frames[s.key].forEach((l) => drawLayer(c, l)); }), `${i + 1} · ${s.ms}ms`)));
+    thumb(104, (c) => { c.translate(52, 100); c.scale(small, small); d.frames[s.key].forEach((l) => drawLayer(c, l)); }), `${i + 1} · ${s.ms}ms`)));
   markFrame();
   const l = sel();
   const move = (x, by) => change(() => { const a = layers(), i = a.indexOf(x), j = i + by; if (j >= 0 && j < a.length) [a[i], a[j]] = [a[j], a[i]]; });
@@ -428,7 +435,7 @@ function showParts() {
     textContent: `${name}: ${hidden.includes(v) ? 'hidden' : 'shown'}`, className: hidden.includes(v) ? '' : 'on',
     onclick: () => setParts(hidden.includes(v) ? hidden.filter((x) => x !== v) : [...hidden, v].sort()),
   })));
-  $('#bodyNote').textContent = ['morph', 'lich', 'lichRun', 'runOld'].includes(animId) ? 'The lich and old run frames are not split into parts, so nothing changes here.' : 'Uploads save the player as shown.';
+  $('#bodyNote').textContent = anim().group !== 'player' ? 'Body parts only apply to the player.' : ['morph', 'lich', 'lichRun', 'runOld'].includes(animId) ? 'The lich and old run frames are not split into parts, so nothing changes here.' : 'Uploads save the player as shown.';
 }
 function setParts(next) {
   const auto = $('#name').value === exportName(animId, hidden);
@@ -441,7 +448,15 @@ $('#allParts').onclick = () => setParts([]);
 function selectAnim(id) {
   pause(); animId = id; step = 0; selected = null;
   $('#name').value = exportName(id, hidden); $('#sheet').replaceChildren(); showParts();
-  refresh(); save();
+  showAnims(); refresh(); save();
+}
+// The row of animation buttons belongs to whoever is picked in the list in front of it.
+function showAnims() {
+  const group = anim().group;
+  $('#group').value = group;
+  if ($('#anims').dataset.group === group) return;   // keep the row's scroll position
+  $('#anims').dataset.group = group;
+  $('#anims').replaceChildren(...ANIMATIONS.filter((a) => a.group === group).map((a) => { const b = el('button', { textContent: a.name, onclick: () => selectAnim(a.id) }); b.dataset.id = a.id; return b; }));
 }
 
 // Adjust panel: one undo step per slider drag, not per tick.
@@ -471,7 +486,7 @@ $('#flip').onclick = () => { const l = sel(); if (l) change(() => { l.flip = !l.
 $('#resetLayer').onclick = () => {
   const l = sel(); if (!l) return;
   change(() => {
-    if (l.base) { const s = curStep(), a = anim(); Object.assign(l, baseLayer(a.atlas, s.frame, atlases[a.atlas].frames[s.frame]), { id: l.id }); }
+    if (l.base) Object.assign(l, player(anim(), curStep().frame), { id: l.id });
     else Object.assign(l, { scale: 1, rot: 0, flip: false, opacity: 1 });
   });
 };
@@ -495,7 +510,7 @@ $('#toAll').onclick = () => {
 };
 
 // ---------- add sprites ----------
-const LIBRARY = { hero_parts: 'Player body parts', hero: 'Player frames', hero_run: 'Run frames', armor_melee: 'Armour pieces', gloves: 'Gloves', pix: 'Props and monsters', scenery: 'Scenery' };
+const LIBRARY = { hero_parts: 'Player body parts', hero: 'Player frames', hero_run: 'Run frames', armor_melee: 'Melee armour', armor_styles: 'Ranger and mage armour', gloves: 'Gloves', weapons: 'Weapons, shields and orbs', capes: 'Capes', npcs: 'Townsfolk', summons: 'Summons', pix: 'Props and monsters', scenery: 'Scenery' };
 function addSprite(name, src, w, h, scale) {
   const make = () => ({ id: uid(), name, base: false, src, ...((src.atlas === 'hero' || src.atlas === 'hero_run') && { part: `${src.atlas}/${src.frame}` }), w, h, x: 0, y: -h * scale / 2, scale, rot: 0, flip: false, visible: true, opacity: 1 });
   change(() => {
@@ -519,7 +534,7 @@ function showLibrary() {
     return el('button', { onclick: () => addSprite(name, src, w, h, scale) }, cv, name);
   };
   if (atlases[key]) {
-    const a = atlases[key], scale = a.unit / atlases.hero.unit;
+    const a = atlases[key], scale = a.unit / atlases[anim().atlas].unit;   // the same size it has in the game
     box.replaceChildren(...Object.entries(a.frames).map(([n, f]) => tile(n, { atlas: key, frame: n }, f.w, f.h, scale)));
   } else {
     const names = key === 'pix' ? PIX : SCENERY;
@@ -558,7 +573,7 @@ $('#moveLeft').onclick = () => shift(-1);
 $('#moveRight').onclick = () => shift(1);
 $('#resetFrame').onclick = () => change(() => {
   const s = curStep(), a = anim();
-  doc().frames[s.key] = [baseLayer(a.atlas, s.frame, atlases[a.atlas].frames[s.frame])];
+  doc().frames[s.key] = [player(a, s.frame)];
 });
 $('#resetAnim').onclick = () => change(() => { delete docs[animId]; doc(); step = 0; });
 $('#onion').onchange = draw;
@@ -709,13 +724,14 @@ async function start() {
   ready = true;
   if (saved?.docs) docs = saved.docs;
   hidden = saved?.hidden || [];
-  if (docs.run?.steps.some((s) => s.frame.startsWith('run_'))) delete docs.run;   // saved work on the old 5-frame run
+  if (saved?.runArt !== RUN_ART) delete docs.run;
   setColour(saved?.colour || colour);
   for (const [id, d] of Object.entries(docs)) {   // saves from before body parts existed
     const a = ANIMATIONS.find((x) => x.id === id);
     for (const s of d.steps) for (const l of d.frames[s.key]) if (l.base && !l.part) l.part = `${a.atlas}/${s.frame}`;
   }
-  $('#anims').replaceChildren(...ANIMATIONS.map((a) => { const b = el('button', { textContent: a.name, onclick: () => selectAnim(a.id) }); b.dataset.id = a.id; return b; }));
+  $('#group').replaceChildren(...Object.entries(GROUPS).map(([value, textContent]) => el('option', { value, textContent })));
+  $('#group').onchange = (e) => { selectAnim(ANIMATIONS.find((a) => a.group === e.target.value).id); fit(); };
   $('#library').replaceChildren(...Object.entries(LIBRARY).map(([value, textContent]) => el('option', { value, textContent })));
   $('#library').onchange = showLibrary;
   $('#build').textContent = updater.BUILD ? `build ${updater.BUILD}` : 'dev';
