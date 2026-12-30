@@ -46,6 +46,8 @@ creature('effects', 'Effects', [['arcane', 'Arcane'], ['fire', 'Fire'], ['ice', 
   .map(([id, name]) => [`fx_${id}`, name, 'fx', id, 90]));
 for (const a of ANIMATIONS) if (a.group === 'effects') a.steps = Array.from({ length: 8 }, (_, i) => ({ key: `${a.id.slice(3)}_${i}`, frame: `${a.id.slice(3)}_${i}`, ms: 90 }));
 
+creature('world', 'World', [['fishing', 'Fishing spot', 240], ['cookfire', 'Cookfire', 140]].map(([id, name, ms]) => [`world_${id}`, name, 'world', id, ms]));
+
 let n = 0;
 export const uid = () => `l${Date.now().toString(36)}${(n++).toString(36)}`;
 
