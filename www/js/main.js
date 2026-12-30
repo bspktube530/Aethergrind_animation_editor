@@ -511,7 +511,7 @@ $('#toAll').onclick = () => {
 };
 
 // ---------- add sprites ----------
-const LIBRARY = { hero_parts: 'Player body parts', hero: 'Player frames', hero_run: 'Run frames', armor_melee: 'Melee armour', armor_styles: 'Ranger and mage armour', gloves: 'Gloves', weapons: 'Weapons, shields and orbs', capes: 'Capes', npcs: 'Townsfolk', summons: 'Summons', world: 'World art', pix: 'Props and monsters', scenery: 'Scenery' };
+const LIBRARY = { hero_parts: 'Player body parts', hero: 'Player frames', hero_run: 'Run frames', armor_melee: 'Melee armour', armor_styles: 'Ranger and mage armour', gloves: 'Gloves', weapons: 'Weapons, shields and orbs', capes: 'Capes', npcs: 'Townsfolk', summons: 'Summons', world: 'World art', fx: 'Effects', pix: 'Props and monsters', scenery: 'Scenery' };
 function addSprite(name, src, w, h, scale) {
   const make = () => ({ id: uid(), name, base: false, src, ...((src.atlas === 'hero' || src.atlas === 'hero_run') && { part: `${src.atlas}/${src.frame}` }), w, h, x: 0, y: -h * scale / 2, scale, rot: 0, flip: false, visible: true, opacity: 1 });
   change(() => {
