@@ -42,9 +42,14 @@ creature('townsfolk', 'Townsfolk', [['guide', 'Maren'], ['merchant', 'Tobbin'], 
 creature('summons', 'Summons', [['wolf', 'Wolf'], ['skeleton', 'Skeleton']].flatMap(([id, name]) => [['walk', 'walk', 120], ['attack', 'attack', 75]]
   .map(([m, label, ms]) => [`summon_${id}_${m}`, `${name} ${label}`, 'summons', `${id}_${m}`, ms])));
 
-creature('effects', 'Effects', [['arcane', 'Arcane'], ['fire', 'Fire'], ['ice', 'Ice'], ['lightning', 'Lightning'], ['venom', 'Venom'], ['shadow', 'Shadow'], ['holy', 'Holy'], ['arrow', 'Arrow'], ['slash', 'Slash'], ['spin', 'Spin'], ['crack', 'Ground crack'], ['aura', 'Aura'], ['pillar', 'Light pillar']]
-  .map(([id, name]) => [`fx_${id}`, name, 'fx', id, 90]));
-for (const a of ANIMATIONS) if (a.group === 'effects') a.steps = Array.from({ length: 8 }, (_, i) => ({ key: `${a.id.slice(3)}_${i}`, frame: `${a.id.slice(3)}_${i}`, ms: 90 }));
+const EFFECTS = [['arcane', 'Arcane'], ['fire', 'Fire'], ['ice', 'Ice'], ['lightning', 'Lightning'], ['venom', 'Venom'], ['shadow', 'Shadow'], ['holy', 'Holy'], ['arrow', 'Arrow'], ['slash', 'Slash'], ['spin', 'Spin'], ['crack', 'Ground crack'], ['aura', 'Aura'], ['pillar', 'Light pillar'],
+  ['burst', 'Impact burst'], ['wave', 'Flame wave'], ['meteor', 'Meteor'], ['blizzard', 'Blizzard'], ['circle', 'Summon circle'], ['blood', 'Blood orbs', 6], ['spark', 'Hit spark', 4], ['dust', 'Dust puff', 4],
+  ['chips', 'Wood chips', 2], ['sparks', 'Rock sparks', 2], ['splash', 'Water splash', 2], ['leaves', 'Leaves', 2], ['levelup', 'Level up', 4], ['beam', 'Loot beam', 4], ['web', 'Web ball, net, cocoon', 3]];
+creature('effects', 'Effects', EFFECTS.map(([id, name]) => [`fx_${id}`, name, 'fx', id, 90]));
+for (const a of ANIMATIONS) if (a.group === 'effects') {
+  const id = a.id.slice(3), frames = EFFECTS.find((e) => e[0] === id)[2] || 8;
+  a.steps = Array.from({ length: frames }, (_, i) => ({ key: `${id}_${i}`, frame: `${id}_${i}`, ms: 90 }));
+}
 
 creature('world', 'World', [['fishing', 'Fishing spot', 240], ['cookfire', 'Cookfire', 140]].map(([id, name, ms]) => [`world_${id}`, name, 'world', id, ms]));
 
