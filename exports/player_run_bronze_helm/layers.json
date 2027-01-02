@@ -5,20 +5,6 @@
    "source": "sprint_0",
    "layers": [
     {
-     "name": "Player",
-     "player": true,
-     "atlas": "hero_run",
-     "frame": "sprint_0",
-     "x": -9.959999999999994,
-     "y": -91.57,
-     "w": 115,
-     "h": 182,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
-    {
      "name": "bronze_helm_worn",
      "player": false,
      "atlas": "armor_melee",
@@ -37,20 +23,6 @@
   "sprint_1": {
    "source": "sprint_1",
    "layers": [
-    {
-     "name": "Player",
-     "player": true,
-     "atlas": "hero_run",
-     "frame": "sprint_1",
-     "x": -8.120000000000005,
-     "y": -88.1,
-     "w": 112,
-     "h": 178,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
     {
      "name": "bronze_helm_worn",
      "player": false,
@@ -71,20 +43,6 @@
    "source": "sprint_2",
    "layers": [
     {
-     "name": "Player",
-     "player": true,
-     "atlas": "hero_run",
-     "frame": "sprint_2",
-     "x": 7.469999999999999,
-     "y": -94.36000000000001,
-     "w": 83,
-     "h": 191,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
-    {
      "name": "bronze_helm_worn",
      "player": false,
      "atlas": "armor_melee",
@@ -103,20 +61,6 @@
   "sprint_3": {
    "source": "sprint_3",
    "layers": [
-    {
-     "name": "Player",
-     "player": true,
-     "atlas": "hero_run",
-     "frame": "sprint_3",
-     "x": -2.799999999999997,
-     "y": -104.69999999999999,
-     "w": 105,
-     "h": 191,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
     {
      "name": "bronze_helm_worn",
      "player": false,
@@ -137,20 +81,6 @@
    "source": "sprint_4",
    "layers": [
     {
-     "name": "Player",
-     "player": true,
-     "atlas": "hero_run",
-     "frame": "sprint_4",
-     "x": -9.569999999999993,
-     "y": -92.5,
-     "w": 117,
-     "h": 185,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
-    {
      "name": "bronze_helm_worn",
      "player": false,
      "atlas": "armor_melee",
@@ -169,20 +99,6 @@
   "sprint_5": {
    "source": "sprint_5",
    "layers": [
-    {
-     "name": "Player",
-     "player": true,
-     "atlas": "hero_run",
-     "frame": "sprint_5",
-     "x": -8.230000000000004,
-     "y": -89.03,
-     "w": 113,
-     "h": 181,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
     {
      "name": "bronze_helm_worn",
      "player": false,
@@ -203,20 +119,6 @@
    "source": "sprint_6",
    "layers": [
     {
-     "name": "Player",
-     "player": true,
-     "atlas": "hero_run",
-     "frame": "sprint_6",
-     "x": 6.859999999999999,
-     "y": -93.53999999999999,
-     "w": 83,
-     "h": 189,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
-    {
      "name": "bronze_helm_worn",
      "player": false,
      "atlas": "armor_melee",
@@ -235,20 +137,6 @@
   "sprint_7": {
    "source": "sprint_7",
    "layers": [
-    {
-     "name": "Player",
-     "player": true,
-     "atlas": "hero_run",
-     "frame": "sprint_7",
-     "x": -3.299999999999997,
-     "y": -104.09,
-     "w": 104,
-     "h": 191,
-     "scale": 1,
-     "rot": 0,
-     "flip": false,
-     "opacity": 1
-    },
     {
      "name": "bronze_helm_worn",
      "player": false,
