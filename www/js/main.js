@@ -10,7 +10,7 @@ const store = {
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* storage blocked */ } },
 };
 
-const ATLASES = ['hero', 'hero_run', 'hero_parts', 'armor_melee', 'gloves', 'armor_styles', 'weapons', 'capes', 'world',
+const ATLASES = ['hero', 'hero_run', 'hero_parts', 'armor_melee', 'gloves', 'armor_styles', 'armor_run', 'weapons', 'capes', 'world',
   ...new Set(ANIMATIONS.filter((a) => a.group !== 'player').map((a) => a.atlas))];
 const RUN_ART = 2;   // bump when the run cycle is redrawn: saved edits of the old drawings no longer fit
 const PIX = ['copper_ore', 'fishing_spot', 'pickaxe', 'spider_large', 'spider_small', 'tree'];
@@ -511,7 +511,7 @@ $('#toAll').onclick = () => {
 };
 
 // ---------- add sprites ----------
-const LIBRARY = { hero_parts: 'Player body parts', hero: 'Player frames', hero_run: 'Run frames', armor_melee: 'Melee armour', armor_styles: 'Ranger and mage armour', gloves: 'Gloves', weapons: 'Weapons, shields and orbs', capes: 'Capes', npcs: 'Townsfolk', summons: 'Summons', world: 'World art', fx: 'Effects', pix: 'Props and monsters', scenery: 'Scenery' };
+const LIBRARY = { hero_parts: 'Player body parts', hero: 'Player frames', hero_run: 'Run frames', armor_melee: 'Melee armour', armor_run: 'New armour, running', armor_styles: 'Ranger and mage armour', gloves: 'Gloves', weapons: 'Weapons, shields and orbs', capes: 'Capes', npcs: 'Townsfolk', summons: 'Summons', world: 'World art', fx: 'Effects', pix: 'Props and monsters', scenery: 'Scenery' };
 function addSprite(name, src, w, h, scale) {
   const make = () => ({ id: uid(), name, base: false, src, ...((src.atlas === 'hero' || src.atlas === 'hero_run') && { part: `${src.atlas}/${src.frame}` }), w, h, x: 0, y: -h * scale / 2, scale, rot: 0, flip: false, visible: true, opacity: 1 });
   change(() => {
@@ -525,6 +525,27 @@ function addSprite(name, src, w, h, scale) {
   });
   setTool('move'); toast(`Added ${name}. Drag it into place.`);
 }
+// A running piece has its own drawing for each of the eight run frames: put them all on at once, where the game does.
+const DEPTH = ['legs', 'boots', 'chest', 'gloves', 'helm'];   // back to front
+const depth = (l) => (l.base ? -1 : DEPTH.findIndex((word) => l.name.includes(word)));
+function addRun(piece) {
+  if (animId !== 'run') selectAnim('run');
+  const sheet = atlases.armor_run, scale = sheet.unit / atlases.hero_run.unit, slot = piece.split(' ')[1];
+  change(() => {
+    for (const s of doc().steps.filter((x, i, all) => all.findIndex((y) => y.key === x.key) === i)) {
+      // one piece per slot: putting on another set swaps it
+      const list = doc().frames[s.key].filter((l) => !(l.src.atlas === 'armor_run' && l.name.split(' ')[1] === slot));
+      for (const part of sheet.pieces[piece][Number(s.frame.split('_')[1])]) {
+        const { w, h } = sheet.frames[part.frame], above = list.findIndex((l) => depth(l) > DEPTH.indexOf(slot));
+        const layer = { id: uid(), name: part.name, base: false, src: { atlas: 'armor_run', frame: part.frame }, w, h, x: part.x, y: part.y, scale, rot: part.rot, flip: false, visible: true, opacity: 1 };
+        list.splice(above < 0 ? list.length : above, 0, layer);
+        if (s.key === curStep().key) selected = layer.id;
+      }
+      doc().frames[s.key] = list;
+    }
+  });
+  setTool('move'); toast(`Put ${piece} on all run frames. Press play to see it.`);
+}
 function showLibrary() {
   const key = $('#library').value, box = $('#sprites');
   const tile = (name, src, w, h, scale) => {
@@ -534,10 +555,20 @@ function showLibrary() {
     loadImage(srcUrl(src)).then(() => { const c = cv.getContext('2d'); c.clearRect(0, 0, 112, 112); paint(c); });
     return el('button', { onclick: () => addSprite(name, src, w, h, scale) }, cv, name);
   };
-  if (atlases[key]) {
-    const a = atlases[key], scale = a.unit / atlases[anim().atlas].unit;   // the same size it has in the game
-    box.replaceChildren(...Object.entries(a.frames).map(([n, f]) => tile(n, { atlas: key, frame: n }, f.w, f.h, scale)));
-  } else {
+  // tiles of one sheet's drawings, each added at the size it has in the game
+  const from = (atlas, keep = () => true) => Object.entries(atlases[atlas].frames).filter(([n]) => keep(n))
+    .map(([n, f]) => tile(n, { atlas, frame: n }, f.w, f.h, atlases[atlas].unit / atlases[anim().atlas].unit));
+  // The redrawn melee sets (bronze2, iron2 ...) are stored with the ranged and magic art but listed with the melee armour.
+  const redrawn = (n) => /^(brood|bronze|iron|steel|mire|warcamp)2_/.test(n);
+  if (key === 'armor_run') {
+    box.replaceChildren(...Object.entries(atlases.armor_run.pieces).map(([name, steps]) => {
+      const { frame } = steps[0].at(-1), f = atlases.armor_run.frames[frame], b = tile(name, { atlas: key, frame }, f.w, f.h, 1);
+      b.onclick = () => addRun(name);
+      return b;
+    }));
+  } else if (key === 'armor_melee') box.replaceChildren(...from('armor_styles', redrawn), ...from(key));
+  else if (atlases[key]) box.replaceChildren(...from(key, (n) => !redrawn(n)));
+  else {
     const names = key === 'pix' ? PIX : SCENERY;
     box.replaceChildren();
     for (const n of names) {
